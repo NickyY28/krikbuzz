@@ -1,0 +1,12 @@
+packages:
+  - backend
+  - frontend
+  - packages/contracts
+onlyBuiltDependencies:
+  - '@prisma/client'
+  - '@prisma/engines'
+  - bcrypt
+  - esbuild
+  - nx
+  - prisma
+  - sharp
