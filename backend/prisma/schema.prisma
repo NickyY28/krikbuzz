@@ -1,0 +1,40 @@
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "postgresql"
+  url = env("DATABASE_URL")
+}
+model Delivery {
+  seq Int @id
+  data Json
+}
+model Pick {
+  game Int
+  innings Int
+  over Int
+  userId String
+  bucket String
+  points Int?
+  @@id([game, innings, over, userId])
+}
+model Message {
+  id Int @id @default(autoincrement())
+  userId String
+  text String
+  createdAt DateTime @default(now())
+}
+
+enum Role {
+  fan
+  admin
+}
+
+model User {
+  id String @id @default(uuid())
+  email String @unique
+  passwordHash String
+  name String
+  role Role @default(fan)
+  createdAt DateTime @default(now())
+}
