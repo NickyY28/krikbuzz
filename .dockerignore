@@ -1,0 +1,17 @@
+**
+!package.json
+!pnpm-workspace.yaml
+!pnpm-lock.yaml
+!tsconfig.base.json
+!packages/
+!packages/contracts/
+!packages/contracts/src/**
+!packages/contracts/*.json
+!backend/
+!backend/package.json
+!backend/tsconfig.json
+!backend/prisma/**
+!backend/src/**
+**/.env*
+**/node_modules/**
+**/dist/**
