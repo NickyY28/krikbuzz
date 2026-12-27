@@ -77,9 +77,4 @@ flowchart LR
 
 The simulator commits each ball before broadcasting it. Redis distributes updates quickly, while PostgreSQL lets reconnecting clients recover missed balls. [Explore the data model, replay flow and trade-offs](ARCHITECTURE.md).
 
-## AI usage log
 
-- **Development:** OpenAI Codex generated substantial parts of the code, tests, configuration and documentation and helped debug deployment.
-- **Runtime:** Groq selects commentary, moderates chat, classifies questions and helps compose recaps. After a test produced an invented shot trajectory, commentary switched to verified phrases. [AI checks](backend/tests/integration/groq.mjs)
-
-The first 21 commits reconstruct the workspace on 27 December 2026. Their author dates are illustrative. Committer dates record when Git created them.
