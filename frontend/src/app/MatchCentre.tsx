@@ -2,7 +2,18 @@
 import { Scorecard } from './Scorecard';
 import { Account, type User } from './Account';
 import { useState } from 'react';
-import { Radio, Send, MessagesSquare, Trophy, Sparkles } from 'lucide-react';
+import Image from 'next/image';
+import {
+  Target,
+  Check,
+  ChevronDown,
+  ChevronUp,
+  Radio,
+  Send,
+  MessagesSquare,
+  Trophy,
+  Sparkles,
+} from 'lucide-react';
 import { post, useLiveMatch } from './useLiveMatch';
 const teams = ['Mumbai Waves', 'Delhi Kites'];
 export default function MatchCentre() {
@@ -40,149 +51,310 @@ export default function MatchCentre() {
       setBusy(false);
     }
   }
+  const [view, setView] = useState('Commentary');
+  const [expanded, setExpanded] = useState(false);
+  const [filter, setFilter] = useState('All balls');
+  const currentOver = balls
+    .filter(
+      (x) =>
+        x.game === b?.game && x.innings === b?.innings && x.over === b?.over,
+    )
+    .reverse();
+  const feed = balls.filter(
+    (x) =>
+      x.game === b?.game &&
+      (filter === 'All balls' ||
+        (filter === 'Wickets'
+          ? x.outcome === 'W'
+          : ['4', '6'].includes(x.outcome))),
+  );
+  const result = !b
+    ? 'Connecting to match…'
+    : b.ended
+      ? b.target
+        ? b.runs >= b.target
+          ? 'Delhi Kites win'
+          : b.runs === b.target - 1
+            ? 'Match tied'
+            : 'Mumbai Waves win'
+        : 'Innings break'
+      : b.target
+        ? 'Delhi need ' +
+          (b.target - b.runs) +
+          ' runs from ' +
+          (30 - b.legal) +
+          ' balls'
+        : 'Mumbai Waves batting first';
+  const picked = pick.startsWith(key + ' ');
   return (
-    <main>
+    <main id="match">
       <header>
-        <strong>
-          <Radio size={27} /> krikbuzz
-        </strong>
-        <span className="badge">{online ? '● LIVE' : '○ CONNECTING'}</span>
-        {user && <span className="profile">{user.name}</span>}
-        <Account user={user} onChange={setUser} />
-      </header>
-      <div className="intro">
-        <h1>Match centre</h1>
-        <small>DEMO {b?.game} &nbsp; / &nbsp; 5 OVERS</small>
-      </div>
-      <section className="score">
-        <div className="field" aria-hidden="true">
-          <i />
-        </div>
-        {b ? (
-          <>
-            <small>
-              INNINGS {b.innings} &nbsp; • &nbsp; VS{' '}
-              {teams[2 - b.innings].toUpperCase()}
-            </small>
-            <h2>{teams[b.innings - 1]}</h2>
-            <div aria-live="polite">
-              <b>
-                {b.runs}/{b.wickets}
-              </b>{' '}
+        <div className="wrap mast">
+          <h1>
+            <a
+              className="wordmark"
+              href="#match"
+              aria-label="Krikbuzz home"
+              onClick={() => setView('Commentary')}
+            >
+              <Image
+                src="/krikbuzz.webp"
+                alt=""
+                width={46}
+                height={46}
+                unoptimized
+                priority
+              />
               <span>
-                ({Math.floor(b.legal / 6)}.{b.legal % 6} ov)
+                krik<b>buzz</b>
               </span>
-            </div>
-            <p>
-              Run rate{' '}
-              <strong>
-                {b.legal ? ((b.runs * 6) / b.legal).toFixed(2) : '0.00'}
-              </strong>{' '}
-              &nbsp; · &nbsp;
-              {b.ended
-                ? b.target
-                  ? b.runs >= b.target
-                    ? 'Delhi win'
-                    : b.runs === b.target - 1
-                      ? 'Match tied'
-                      : 'Mumbai win'
-                  : 'Innings break'
-                : b.target
-                  ? 'Need ' + (b.target - b.runs) + ' from ' + (30 - b.legal)
-                  : 'Mumbai bat first'}
-            </p>
-            <div className="over">
-              This over{' '}
-              {balls
-                .filter(
-                  (x) =>
-                    x.game === b.game &&
-                    x.innings === b.innings &&
-                    x.over === b.over,
-                )
-                .reverse()
-                .map((x) => (
-                  <em key={x.seq} data-ball={x.outcome}>
-                    {x.outcome}
-                  </em>
-                ))}
-            </div>
-          </>
-        ) : (
-          <h2>Connecting to match…</h2>
-        )}
-      </section>
-      {innings && !innings.ended && striker && partner && bowler && (
-        <section className="crease">
-          <div>
-            <small>ON STRIKE</small>
-            <strong>{striker.name} * </strong>
-            {striker.runs} ({striker.balls})
-          </div>
-          <div>
-            <small>NON-STRIKER</small>
-            <strong>{partner.name} </strong>
-            {partner.runs} ({partner.balls})
-          </div>
-          <div>
-            <small>LAST BOWLER</small>
-            <strong>{bowler.name} </strong>
-            {bowler.wickets}/{bowler.runs}
-          </div>
-        </section>
-      )}
-      {!online && (
-        <p role="status">
-          Connecting to the live feed. Missed balls will load automatically.
+            </a>
+          </h1>
+          <nav className="main-nav" aria-label="Main navigation">
+            <a href="#match" onClick={() => setView('Commentary')}>
+              <Radio size={18} />
+              Live match
+            </a>
+            <a href="#predictions">
+              <Target size={18} />
+              Predict
+            </a>
+            <a href="#fans" onClick={() => setTab('Chat')}>
+              <MessagesSquare size={17} />
+              Fan zone
+            </a>
+          </nav>
+          {user && <span className="profile">{user.name}</span>}
+          <Account user={user} onChange={setUser} />
+        </div>
+      </header>
+      <section className="arena" aria-label="Match score">
+        <div className="meta">
+          <span className={online ? 'live' : 'offline'}>
+            <i />
+            {online ? 'LIVE' : 'CONNECTING'}
+          </span>{' '}
+          <span>Demo {b?.game ?? '–'}</span> <span>5 overs</span>{' '}
+          <span>{b?.innings === 2 ? '2nd' : '1st'} innings</span>
+        </div>
+        <div className="duel">
+          {teams.map((name, i) => {
+            const c = card?.innings[i];
+            const playing = b?.innings === i + 1;
+            const side = playing ? b : c;
+            return (
+              <div key={name} className={'side team' + i}>
+                <Image
+                  src={i ? '/kites.webp' : '/waves.webp'}
+                  alt=""
+                  width={118}
+                  height={118}
+                  unoptimized
+                  priority
+                />
+                <div>
+                  <h2>{name}</h2>
+                  {side ? (
+                    <div className="total">
+                      <b>
+                        {side.runs}/{side.wickets}
+                      </b>
+                      <span>
+                        ({Math.floor(side.legal / 6)}.{side.legal % 6})
+                      </span>
+                    </div>
+                  ) : (
+                    <div className="waiting">{i ? 'Yet to bat' : '–'}</div>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+          <span className="vs">VS</span>
+        </div>
+        <p className="equation" aria-live="polite">
+          {result}
         </p>
-      )}
-      <div className="columns">
-        <div>
-          <section>
-            <small>
-              PREDICT &nbsp; / &nbsp; INNINGS {next?.innings} · OVER{' '}
-              {next?.over}
-            </small>
-            <h3>Predict runs for over {next?.over}</h3>
+      </section>
+      <div className="ribbon">
+        <div className="wrap over">
+          <span>Over {b?.over ?? '–'}</span>
+          <div className="balls">
+            {currentOver.map((x) => (
+              <em key={x.seq} data-ball={x.outcome}>
+                {x.outcome}
+              </em>
+            ))}
+            {Array.from(
+              {
+                length:
+                  6 -
+                  currentOver.filter((x) => !['Wd', 'Nb'].includes(x.outcome))
+                    .length,
+              },
+              (_, i) => (
+                <em key={'future' + i} className="dot" />
+              ),
+            )}
+          </div>
+          <b>{b?.overRuns ?? 0} runs</b>
+          <div className="rates">
+            <span>
+              CRR{' '}
+              <b>{b?.legal ? ((b.runs * 6) / b.legal).toFixed(2) : '0.00'}</b>
+            </span>
+            {b && b.target > 0 && (
+              <span>
+                Target <b>{b.target}</b>
+              </span>
+            )}
+          </div>
+        </div>
+      </div>
+      <div className="wrap columns">
+        <div className="primary">
+          <nav aria-label="Match views">
+            {['Commentary', 'Scorecard', 'Highlights'].map((v) => (
+              <button
+                key={v}
+                aria-pressed={view === v}
+                onClick={() => setView(v)}
+              >
+                {v}
+              </button>
+            ))}
+          </nav>
+          {view === 'Commentary' && (
+            <>
+              {innings && !innings.ended && striker && partner && bowler && (
+                <div className="crease">
+                  {[striker, partner].map((p, i) => (
+                    <div key={p.name}>
+                      <small>{i ? 'Non-striker' : 'On strike'}</small>
+                      <strong>
+                        {p.name}
+                        {!i && <sup>*</sup>}
+                      </strong>
+                      <span>
+                        {p.runs} ({p.balls})
+                      </span>
+                    </div>
+                  ))}
+                  <div>
+                    <small>Bowler</small>
+                    <strong>{bowler.name}</strong>
+                    <span>
+                      {bowler.wickets}/{bowler.runs}
+                    </span>
+                  </div>
+                </div>
+              )}
+              <div className="feedhead">
+                <h3>
+                  <Radio size={21} /> Ball by ball
+                </h3>
+                <select
+                  aria-label="Filter deliveries"
+                  value={filter}
+                  onChange={(e) => setFilter(e.target.value)}
+                >
+                  {['All balls', 'Boundaries', 'Wickets'].map((f) => (
+                    <option key={f}>{f}</option>
+                  ))}
+                </select>
+              </div>
+              {feed.slice(0, expanded ? 30 : 7).map((x) => {
+                const extra = ['Wd', 'Nb'].includes(x.outcome);
+                const n = x.legal - (x.over - 1) * 6 + Number(extra);
+                return (
+                  <div key={x.seq} className="delivery">
+                    <time>
+                      {x.over - 1}.{n}
+                    </time>
+                    <em data-ball={x.outcome}>{x.outcome}</em>
+                    <div>
+                      <strong>{x.commentary}</strong>
+                      <small>
+                        {teams[x.innings - 1]} · Over {x.over}
+                      </small>
+                    </div>
+                    <b>
+                      {x.runs}/{x.wickets}
+                    </b>
+                  </div>
+                );
+              })}
+              {!feed.length && (
+                <p role="status">
+                  {online
+                    ? 'No matching deliveries yet.'
+                    : 'Waiting for live deliveries…'}
+                </p>
+              )}
+              {feed.length > 7 && (
+                <button className="more" onClick={() => setExpanded(!expanded)}>
+                  {expanded ? 'Show fewer' : 'More deliveries'}
+                  {expanded ? <ChevronUp /> : <ChevronDown />}
+                </button>
+              )}
+            </>
+          )}
+          {view === 'Scorecard' &&
+            (card ? (
+              <Scorecard key={card.game} card={card} />
+            ) : (
+              <p>Waiting for scorecard…</p>
+            ))}
+          {view === 'Highlights' &&
+            (!recap ? (
+              <p>Highlights pending · First innings in progress</p>
+            ) : (
+              <section className="recap">
+                <small>
+                  {recap.ai ? 'AI RECAP' : 'RECAP'} / GAME {recap.game} /
+                  INNINGS {recap.innings}
+                </small>
+                <h3>{teams[recap.innings - 1]} highlights</h3>
+                <p>{recap.summary}</p>
+                <ol>
+                  {recap.highlights.map((line, i) => (
+                    <li key={line}>
+                      <b>0{i + 1}</b>
+                      {line}
+                    </li>
+                  ))}
+                </ol>
+              </section>
+            ))}
+        </div>
+        <aside>
+          <section className="predict" id="predictions">
+            <div className="predictionTitle">
+              <Target size={20} /> Predict the over{' '}
+              <small>{next?.innings === 2 ? '2nd' : '1st'} innings</small>
+            </div>
+            <h3>How many runs in over {next?.over ?? '–'}?</h3>
             <div className="choices">
               {['0-5', '6-10', '11+'].map((bucket) => (
                 <button
                   key={bucket}
                   aria-pressed={pick === key + ' ' + bucket}
-                  disabled={
-                    !online || !next || busy || pick.startsWith(key + ' ')
-                  }
+                  disabled={!online || !next || busy || picked}
                   onClick={() => submit('predictions', { ...next, bucket })}
                 >
+                  {pick === key + ' ' + bucket && <Check size={16} />}
                   {bucket}
                 </button>
               ))}
             </div>
             <p>
-              Exact +10 &nbsp; · &nbsp; Adjacent +3 &nbsp; · &nbsp; Locks at
-              first delivery
+              {picked
+                ? 'Prediction locked'
+                : 'Exact +10 pts  ·  Adjacent +3 pts'}
             </p>
           </section>
           {error && <p role="alert">{error}</p>}
-          {recap && (
-            <section className="recap">
-              <small>
-                {recap.ai ? 'AI RECAP' : 'RECAP'} / GAME {recap.game} / INNINGS{' '}
-                {recap.innings}
-              </small>
-              <h3>{teams[recap.innings - 1]} highlights</h3>
-              <p>{recap.summary}</p>
-              <ol>
-                {recap.highlights.map((line, i) => (
-                  <li key={line}>
-                    <b>0{i + 1}</b>
-                    {line}
-                  </li>
-                ))}
-              </ol>
-            </section>
-          )}
-          <section>
+          <section id="fans">
             <nav aria-label="Fan zone">
               {['Chat', 'Rankings', 'Ask'].map((t, i) => (
                 <button
@@ -197,7 +369,7 @@ export default function MatchCentre() {
                       <Sparkles key="a" />,
                     ][i]
                   }
-                  {t}
+                  {t === 'Ask' ? 'Ask AI' : t}
                 </button>
               ))}
             </nav>
@@ -212,7 +384,7 @@ export default function MatchCentre() {
                     {r.userId === user?.id
                       ? 'You'
                       : r.name || r.userId.slice(-6)}{' '}
-                    · {r.points} pts
+                    <b>{r.points} pts</b>
                   </p>
                 ))}
               </>
@@ -220,7 +392,13 @@ export default function MatchCentre() {
               <>
                 {tab === 'Chat' ? (
                   <div className="chat">
-                    {!messages.length && <p>Start the conversation.</p>}
+                    {!messages.length && (
+                      <div className="empty">
+                        <MessagesSquare size={26} />
+                        <strong>No messages yet</strong>
+                        <span>Be first to talk cricket.</span>
+                      </div>
+                    )}
                     {messages
                       .slice()
                       .reverse()
@@ -280,34 +458,18 @@ export default function MatchCentre() {
                     required
                     maxLength={tab === 'Chat' ? 280 : 240}
                   />
-                  <button disabled={!online || busy} aria-label="Send">
+                  <button
+                    disabled={!online || busy}
+                    aria-label="Send"
+                    title="Send"
+                  >
                     <Send size={18} />
                   </button>
                 </form>
               </>
             )}
           </section>
-        </div>
-        <div>
-          {card && <Scorecard key={card.game} card={card} />}
-          <section>
-            <h3>Ball by ball</h3>
-            {balls.slice(0, 6).map((x) => (
-              <div className="delivery" key={x.seq}>
-                <em data-ball={x.outcome}>{x.outcome}</em>
-                <div>
-                  <small>
-                    INN {x.innings} · OVER {x.over} · #{x.seq}
-                  </small>
-                  <div>{x.commentary}</div>
-                </div>
-                <strong>
-                  {x.runs}/{x.wickets}
-                </strong>
-              </div>
-            ))}
-          </section>
-        </div>
+        </aside>
       </div>
     </main>
   );

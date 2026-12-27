@@ -1,4 +1,5 @@
-﻿import { useEffect, useRef, useState } from 'react';
+import { UserRound, X, LogOut } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import type { AuthResponse } from '@krikbuzz/contracts/auth';
 import { api } from './useLiveMatch';
 export type User = AuthResponse['user'];
@@ -50,6 +51,7 @@ export function Account({
             : dialog.current?.showModal()
         }
       >
+        {user ? <LogOut size={16} /> : <UserRound size={16} />}
         {user ? 'Sign out' : 'Sign in'}
       </button>
       <dialog
@@ -95,10 +97,9 @@ export function Account({
               aria-label="Close"
               onClick={() => dialog.current?.close()}
             >
-              ×
+              <X size={19} />
             </button>
           </div>
-          <p>Join the chat and predict the next over.</p>
           {signup && (
             <input
               name="name"

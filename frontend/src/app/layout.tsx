@@ -1,3 +1,5 @@
+import '@fontsource-variable/dm-sans';
+import '@fontsource/barlow-condensed/latin-700.css';
 import './globals.css';
 export const metadata = { title: 'Krikbuzz Live' };
 export default function Layout({ children }: { children: React.ReactNode }) {
