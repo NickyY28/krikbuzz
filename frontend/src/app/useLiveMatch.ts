@@ -5,9 +5,24 @@ import type { Ball } from '@krikbuzz/contracts/balls';
 import type { Ranking } from '@krikbuzz/contracts/leaderboard';
 type Message = { name?: string; id: number; userId: string; text: string };
 type Next = { game: number; innings: number; over: number };
-export const api =
-  (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api') +
-  '/matches/demo';
+export function endpoints(base: string, socket?: string) {
+  const root = base.trim().replace(/\/+$/, '');
+  const prefix = root.endsWith('/api') ? root : root + '/api';
+  return {
+    api: prefix + '/matches/demo',
+    wsUrl:
+      socket?.trim() || prefix.replace(/^http/, 'ws').replace(/\/api$/, '/ws'),
+  };
+}
+export const { api, wsUrl } = endpoints(
+  process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api',
+  process.env.NEXT_PUBLIC_WS_URL,
+);
+async function read(path: string) {
+  const r = await fetch(api + path);
+  if (!r.ok) throw Error(path + ' returned ' + r.status);
+  return r.json();
+}
 export async function post(path: string, body: object) {
   const response = await fetch(api + '/' + path, {
     method: 'POST',
@@ -48,9 +63,7 @@ export function useLiveMatch() {
     }
     function connect() {
       const ws = new WebSocket(
-        (process.env.NEXT_PUBLIC_WS_URL || 'ws://localhost:4000/ws') +
-          '?matchId=demo&since=' +
-          (cursor || 'recent'),
+        wsUrl + '?matchId=demo&since=' + (cursor || 'recent'),
       );
       socket = ws;
       let ranked = false;
@@ -58,7 +71,7 @@ export function useLiveMatch() {
         if (stopped) return;
         const event = JSON.parse(e.data);
         function updateRecap(value: Recap | null) {
-          if (value)
+          if (value && Array.isArray(value.highlights))
             setRecap((old) => (old && old.seq >= value.seq ? old : value));
         }
         if (event.type === 'recap') updateRecap(event.recap);
@@ -66,18 +79,14 @@ export function useLiveMatch() {
         if (event.next) setNext(event.next);
         if (event.type === 'ready') {
           setOnline(true);
-          fetch(api + '/recap')
-            .then((r) => r.json())
-            .then(updateRecap)
+          read('/recap').then(updateRecap).catch(console.error);
+          read('/chat')
+            .then((v) => Array.isArray(v?.messages) && merge(v.messages))
             .catch(console.error);
-          fetch(api + '/chat')
-            .then((r) => r.json())
-            .then((v) => merge(v.messages))
-            .catch(console.error);
-          fetch(api + '/leaderboard')
-            .then((r) => r.json())
+          read('/leaderboard')
             .then((v) => {
-              if (!ranked && socket === ws) setRows(v.rows);
+              if (!ranked && socket === ws && Array.isArray(v?.rows))
+                setRows(v.rows);
             })
             .catch(console.error);
         }
@@ -95,8 +104,8 @@ export function useLiveMatch() {
               b.seq === event.seq ? { ...b, commentary: event.commentary } : b,
             ),
           );
-        if (event.type === 'chat') merge([event.message]);
-        if (event.type === 'ranking') {
+        if (event.type === 'chat' && event.message) merge([event.message]);
+        if (event.type === 'ranking' && Array.isArray(event.rows)) {
           ranked = true;
           setRows(event.rows);
         }
